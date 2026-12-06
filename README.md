@@ -217,7 +217,7 @@ AllegroMoltoV - https://www.allegromoltov.jp
 
 ---
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://a11v.dev/logo-on-dark.svg"><img src="https://a11v.dev/logo-on-light.svg" alt="a11v lab" width="120"></picture>
+<img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-light.svg#gh-light-mode-only" alt="a11v lab" width="120"><img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-dark.svg#gh-dark-mode-only" alt="a11v lab" width="120">
 
 by [a11v lab](https://a11v.dev/image-degradation).
 
