@@ -1,5 +1,7 @@
 # ガビガビエフェクト / Image Degradation
 
+[![a11v lab](https://a11v.dev/badge.svg)](https://a11v.dev/image-degradation)
+
 OBS Studio 向けの、ネットで転載を重ねた画像のように映像をガビガビに劣化させる映像フィルターのプラグインです。
 
 A video filter plugin for OBS Studio that degrades the image like a picture that has been reposted and recompressed over and over on the internet.
@@ -212,3 +214,11 @@ AllegroMoltoV - https://www.allegromoltov.jp
 ### v1.0.0 (2026-11-16)
 
 - 最初の公開版です。 / First public release.
+
+---
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://a11v.dev/logo-on-dark.svg"><img src="https://a11v.dev/logo-on-light.svg" alt="a11v lab" width="120"></picture>
+
+by [a11v lab](https://a11v.dev/image-degradation).
+
+a11v lab のロゴは、このリポジトリのライセンスの対象外です。 / The a11v lab logo is not covered by this repository's license.
