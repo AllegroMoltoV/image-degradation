@@ -6,7 +6,7 @@ OBS Studio 向けの、ネットで転載を重ねた画像のように映像を
 
 A video filter plugin for OBS Studio that degrades the image like a picture that has been reposted and recompressed over and over on the internet.
 
-[配信プラグイン倉庫くん](https://soko-kun.allegromoltov.jp/plugins/allegromoltov/image-degradation) にも掲載しています。 / Also listed on [Plugin Soko-kun](https://soko-kun.allegromoltov.jp/plugins/allegromoltov/image-degradation?lang=en).
+[配信プラグイン倉庫くん](https://soko-kun.a11v.dev/plugins/allegromoltov/image-degradation) にも掲載しています。 / Also listed on [Plugin Soko-kun](https://soko-kun.a11v.dev/plugins/allegromoltov/image-degradation?lang=en).
 
 ![ガビガビエフェクトのガビガビ度を動かし、画像の人物が劣化していく様子](docs/images/image-degradation.gif)
 
