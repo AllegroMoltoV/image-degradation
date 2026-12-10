@@ -1,11 +1,13 @@
 #pragma once
 
-// 統合テストとベンチマークで共通に使う部品。テスト用の入力ソースの登録、フィルターの作成、出力の読み出し、
-// 目視の確認用の画像の書き出しと、入力に使う画像の読み込みを行う。
-
-#include "obs-test-env.hpp"
+// 統合テストとベンチマークで共通に使う部品。フロントエンドなしでの libobs の起動とプラグインの読み込み、
+// テスト用の入力ソースの登録、フィルターの作成、出力の読み出し、目視の確認用の画像の書き出しと、入力に使う画像の読み込みを行う。
 
 #include <obs.h>
+#if defined(__linux__)
+#include <obs-nix-platform.h>
+#include <X11/Xlib.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -21,10 +23,87 @@
 #include <thread>
 #include <vector>
 
-namespace jpeg_crunch_test {
+// Windows は D3D11 と OpenGL、Linux は X11 + EGL の OpenGL、macOS は OpenGL の描画モジュールを渡す
+namespace obs_test {
 
-constexpr const char *kFilterId = "simple_jpeg_crunch_filter";
-constexpr const char *kTestSourceId = "simple_jpeg_crunch_test_source";
+// 成功すれば true。失敗したときは obs_shutdown まで済ませて false を返す
+inline bool start(const char *graphics_module, const char *core_data, uint32_t width, uint32_t height)
+{
+#if defined(__linux__)
+	// Linux の OpenGL 描画は X11 のディスプレイと EGL を使う。CI では xvfb のディスプレイを開く
+	Display *display = XOpenDisplay(nullptr);
+	if (!display) {
+		std::cerr << "failed to open X display\n";
+		return false;
+	}
+	obs_set_nix_platform(OBS_NIX_PLATFORM_X11_EGL);
+	obs_set_nix_platform_display(display);
+#endif
+	if (!obs_startup("en-US", nullptr, nullptr)) {
+		std::cerr << "failed to start OBS\n";
+		return false;
+	}
+	// obs_add_data_path は非推奨だが、フロントエンドなしで libobs の既定エフェクトを読ませる手段がほかにない
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#else
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+	std::string core_data_path = core_data;
+	core_data_path += '/';
+	obs_add_data_path(core_data_path.c_str());
+#ifdef _MSC_VER
+#pragma warning(pop)
+#else
+#pragma GCC diagnostic pop
+#endif
+	obs_video_info video = {};
+	video.graphics_module = graphics_module;
+	video.fps_num = 60;
+	video.fps_den = 1;
+	video.base_width = width;
+	video.base_height = height;
+	video.output_width = width;
+	video.output_height = height;
+	video.output_format = VIDEO_FORMAT_RGBA;
+	if (obs_reset_video(&video) != OBS_VIDEO_SUCCESS) {
+		std::cerr << "failed to initialize OBS video\n";
+		obs_shutdown();
+		return false;
+	}
+	// OpenGL では、OBS の描画スレッドが最初のフレームを進める前にテストのスレッドから描画すると、
+	// 出力全体が空になることがある。描画スレッドが 2 フレーム進んだのを確かめてから戻る
+	const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+	while (obs_get_total_frames() < 2) {
+		if (std::chrono::steady_clock::now() > deadline) {
+			std::cerr << "OBS graphics thread did not start rendering within five seconds\n";
+			obs_shutdown();
+			return false;
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+	}
+	return true;
+}
+
+// プラグインを読み込んで初期化する。失敗したときは false を返す
+inline bool load_plugin(const char *plugin_path, const char *module_data)
+{
+	obs_module_t *module = nullptr;
+	if (obs_open_module(&module, plugin_path, module_data) != MODULE_SUCCESS || !obs_init_module(module)) {
+		std::cerr << "failed to load plugin module\n";
+		return false;
+	}
+	return true;
+}
+
+} // namespace obs_test
+
+namespace image_degradation_test {
+
+constexpr const char *kFilterId = "image_degradation_filter";
+constexpr const char *kTestSourceId = "image_degradation_test_source";
 
 // RGBA の画素。出力の色はアルファを掛けた値、テスト用ソースに渡す色はアルファを掛けない値
 struct Image {
@@ -87,7 +166,7 @@ inline void register_test_source()
 	info.type = OBS_SOURCE_TYPE_INPUT;
 	info.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_SRGB;
 	info.get_name = [](void *) {
-		return "JPEG crunch test source";
+		return "Image degradation test source";
 	};
 	info.create = [](obs_data_t *, obs_source_t *) -> void * {
 		auto *source = new TestSource;
@@ -134,7 +213,7 @@ inline obs_source_t *create_test_source(const SourceSpec &spec, const char *name
 inline obs_data_t *crunch_settings(int crunch)
 {
 	obs_data_t *settings = obs_data_create();
-	obs_data_set_int(settings, "crunch", crunch);
+	obs_data_set_int(settings, "degradation", crunch);
 	return settings;
 }
 
@@ -207,6 +286,18 @@ inline void paint_translucent(Image &image)
 	for (uint32_t y = 0; y < image.height; ++y) {
 		for (uint32_t x = 0; x < image.width; ++x) {
 			image.at(x, y)[3] = static_cast<uint8_t>((x * 255) / std::max<uint32_t>(1, image.width - 1));
+		}
+	}
+}
+
+// 左半分が paint_scene の不透明な絵、右半分が完全な透明 (色は黒) の絵
+inline void paint_half_transparent(Image &image)
+{
+	paint_scene(image);
+	for (uint32_t y = 0; y < image.height; ++y) {
+		for (uint32_t x = image.width / 2; x < image.width; ++x) {
+			uint8_t *p = image.at(x, y);
+			p[0] = p[1] = p[2] = p[3] = 0;
 		}
 	}
 }
@@ -375,10 +466,10 @@ inline bool write_bmp(const std::string &path, uint32_t width, uint32_t height, 
 	return static_cast<bool>(file);
 }
 
-// 環境変数 JPEG_CRUNCH_TEST_OUTPUT_DIR があるときだけ、目視の確認のために出力を白い背景に合成して書き出す
+// 環境変数 IMAGE_DEGRADATION_TEST_OUTPUT_DIR があるときだけ、目視の確認のために出力を白い背景に合成して書き出す
 inline void save_image(const std::string &name, const Image &image)
 {
-	const char *dir = std::getenv("JPEG_CRUNCH_TEST_OUTPUT_DIR");
+	const char *dir = std::getenv("IMAGE_DEGRADATION_TEST_OUTPUT_DIR");
 	if (!dir || image.rgba.empty()) {
 		return;
 	}
@@ -412,4 +503,4 @@ struct Checker {
 	}
 };
 
-} // namespace jpeg_crunch_test
+} // namespace image_degradation_test

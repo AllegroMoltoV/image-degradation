@@ -1,10 +1,14 @@
-# シンプルJPEG劣化 / Simple JPEG Crunch
+# ガビガビエフェクト / Image Degradation
 
-OBS Studio 向けの、JPEG で何度も保存し直したように映像を劣化させる映像フィルターのプラグインです。
+[![a11v lab](https://a11v.dev/badge.svg)](https://a11v.dev/image-degradation)
 
-A video filter plugin for OBS Studio that makes the image look as if it had been saved as a JPEG over and over again.
+OBS Studio 向けの、ネットで転載を重ねた画像のように映像をガビガビに劣化させる映像フィルターのプラグインです。
 
-[配信プラグイン倉庫くん](https://soko-kun.allegromoltov.jp/plugins/allegromoltov/simple-jpeg-crunch) にも掲載しています。 / Also listed on [Plugin Soko-kun](https://soko-kun.allegromoltov.jp/plugins/allegromoltov/simple-jpeg-crunch?lang=en).
+A video filter plugin for OBS Studio that degrades the image like a picture that has been reposted and recompressed over and over on the internet.
+
+[配信プラグイン倉庫くん](https://soko-kun.a11v.dev/plugins/allegromoltov/image-degradation) にも掲載しています。 / Also listed on [Plugin Soko-kun](https://soko-kun.a11v.dev/plugins/allegromoltov/image-degradation?lang=en).
+
+![ガビガビエフェクトのガビガビ度を動かし、画像の人物が劣化していく様子](docs/images/image-degradation.gif)
 
 ## 通信とデータ / Network and data
 
@@ -14,17 +18,25 @@ This plugin sends nothing over the network. The GPU processes the image inside t
 
 ## Features / 機能
 
-ソースやグループに付ける映像フィルターです。設定はガビガビ度のスライダー 1 本だけです。0 では元の映像のまま、上げるほど 8×8 のブロックの境界が目立ち、色がにじみ、輪郭の周りにノイズが出ます。
+ソースやグループに付ける映像フィルターです。設定はガビガビ度のスライダー 1 本だけです。0 では元の映像のまま、上げるほど次の劣化が同時に強まります。
 
-実際の JPEG と同じ計算で劣化を作ります。RGB を YCbCr に変換し、色差を半分の解像度に間引き、8×8 のブロックごとに DCT をかけ、JPEG の標準の量子化テーブル (ITU-T T.81 Annex K) で丸めて元に戻します。ガビガビ度を上げると、JPEG の品質を下げながら、この保存し直しを最大 8 回繰り返します。回ごとにブロックの格子をずらすため、同じ格子で繰り返したときのように劣化が止まりません。
+- JPEG の圧縮のような 8×8 のブロックと、輪郭の周りのノイズ
+- 解像度を下げてから補間で戻すことによるぼけ
+- 色のずれ (赤と青が左右にずれる)
+- シャープの縁取り
+- 彩度とコントラストの持ち上げ
 
-描画はすべて GPU のシェーダーで行います。1920×1080 の 1 フレームあたりの GPU 時間は、ガビガビ度 1 (1 回) で約 0.5 ms、既定値の 50 (4 回) で約 1.7 ms、最大の 100 (8 回) で約 3.3 ms です (RTX 3060 Ti、Direct3D 11 で測定)。
+ガビガビ度は対数の曲線で効かせ、低い範囲ほど変化が大きくなるようにしています。どの要素も見た目を近づけた軽い近似で、描画はすべて GPU のシェーダーで行います。1920×1080 の 1 フレームあたりの GPU 時間は、ガビガビ度 1〜16 で約 0.6 ms、17〜100 で約 0.1〜0.2 ms です (RTX 3060 Ti、Direct3D 11 で測定)。
 
-A video filter for sources and groups with a single "Crunch" slider. At 0 the image passes through unchanged. Higher values bring out 8×8 block edges, color bleeding, and ringing around edges.
+A video filter for sources and groups with a single "Degradation" slider. At 0 the image passes through unchanged. Raising it strengthens all of the following at once.
 
-The damage is made with the same math as a real JPEG: RGB is converted to YCbCr, chroma is subsampled to half resolution, each 8×8 block goes through a DCT, and the coefficients are rounded with the standard JPEG quantization tables (ITU-T T.81 Annex K) and converted back. Raising the slider lowers the JPEG quality and repeats this save up to eight times. The block grid shifts on each pass, so the damage keeps growing instead of settling as it would on a fixed grid.
+- 8×8 blocks and ringing around edges, as in JPEG compression
+- Blur from reducing the resolution and scaling it back up
+- Color shift (red and blue move to the left and right)
+- Sharpening halos
+- Boosted saturation and contrast
 
-All drawing runs in GPU shaders. GPU time per 1920×1080 frame is about 0.5 ms at Crunch 1 (one pass), about 1.7 ms at the default of 50 (four passes), and about 3.3 ms at the maximum of 100 (eight passes), measured on an RTX 3060 Ti with Direct3D 11.
+The slider follows a logarithmic curve, so it changes the most at the low end. Every step is a lightweight approximation of the look, and all drawing runs in GPU shaders. GPU time per 1920×1080 frame is about 0.6 ms at 1–16 and about 0.1–0.2 ms at 17–100, measured on an RTX 3060 Ti with Direct3D 11.
 
 ## Installation / インストール
 
@@ -37,47 +49,47 @@ Windows 版は OBS Studio 33 以降向けです。
 プラグインを OBS Studio の共通プラグインフォルダー `C:\ProgramData\obs-studio\plugins` へ配置します。
 
 1. OBS Studio を終了してください。
-2. [Releases](../../releases) から `simple-jpeg-crunch-<version>-windows-x64.zip` をダウンロードし、展開してください。
+2. [Releases](../../releases) から `image-degradation-<version>-windows-x64.zip` をダウンロードし、展開してください。
 3. エクスプローラーのアドレスバーへ `%PROGRAMDATA%` を入力し、Enter キーを押してください。隠しフォルダーの表示設定を変更する必要はありません。
 4. `obs-studio` フォルダーを開き、その中の `plugins` フォルダーを開いてください。存在しないフォルダーは順に作成してください。
-5. 展開した `simple-jpeg-crunch` フォルダーを `plugins` へコピーしてください。管理者の許可を求められた場合は許可してください。
-6. OBS Studio を起動し、ソースのフィルターからシンプルJPEG劣化を追加してください。
+5. 展開した `image-degradation` フォルダーを `plugins` へコピーしてください。管理者の許可を求められた場合は許可してください。
+6. OBS Studio を起動し、ソースのフィルターからガビガビエフェクトを追加してください。
 
-導入後の構成を次に示します。`simple-jpeg-crunch` フォルダーを二重に作らないでください。PDB ファイルが同梱されている場合も、製品フォルダーごとコピーします。
+導入後の構成を次に示します。`image-degradation` フォルダーを二重に作らないでください。PDB ファイルが同梱されている場合も、製品フォルダーごとコピーします。
 
 ```text
 C:\ProgramData\obs-studio\plugins\
-└─ simple-jpeg-crunch\
-   ├─ simple-jpeg-crunch.dll
+└─ image-degradation\
+   ├─ image-degradation.dll
    └─ data\
-      ├─ effects\jpeg-crunch.effect
+      ├─ effects\image-degradation.effect
       └─ locale\
          ├─ en-US.ini
          └─ ja-JP.ini
 ```
 
-更新するときは、OBS Studio を終了し、同じ手順で `simple-jpeg-crunch` フォルダーを上書きコピーしてください。設定やシーンは削除しないでください。アンインストールするときは、OBS Studio を終了して `simple-jpeg-crunch` フォルダーを削除してください。
+更新するときは、OBS Studio を終了し、同じ手順で `image-degradation` フォルダーを上書きコピーしてください。設定やシーンは削除しないでください。アンインストールするときは、OBS Studio を終了して `image-degradation` フォルダーを削除してください。
 
 1. Quit OBS Studio.
-2. Download `simple-jpeg-crunch-<version>-windows-x64.zip` from [Releases](../../releases) and extract it.
-3. Copy the `simple-jpeg-crunch` folder into `C:\ProgramData\obs-studio\plugins`. Create the `obs-studio` and `plugins` folders if they do not exist.
-4. Start OBS Studio and add "Simple JPEG Crunch" from the filters of a source.
+2. Download `image-degradation-<version>-windows-x64.zip` from [Releases](../../releases) and extract it.
+3. Copy the `image-degradation` folder into `C:\ProgramData\obs-studio\plugins`. Create the `obs-studio` and `plugins` folders if they do not exist.
+4. Start OBS Studio and add "Image Degradation" from the filters of a source.
 
-To uninstall, quit OBS Studio and delete the `simple-jpeg-crunch` folder.
+To uninstall, quit OBS Studio and delete the `image-degradation` folder.
 
 #### ポータブル版 OBS
 
 ポータブル版では、OBS Studio のルートフォルダーにある `plugins` へ製品フォルダーをコピーします。通常版の `%PROGRAMDATA%` への導入では読み込まれません。
 
-OBS Studio を終了し、`bin` や `data` と同じ階層に `plugins` フォルダーを作成してください。展開した製品フォルダーをコピーし、`plugins\simple-jpeg-crunch\simple-jpeg-crunch.dll` と `plugins\simple-jpeg-crunch\data` を配置してから OBS Studio を起動します。
+OBS Studio を終了し、`bin` や `data` と同じ階層に `plugins` フォルダーを作成してください。展開した製品フォルダーをコピーし、`plugins\image-degradation\image-degradation.dll` と `plugins\image-degradation\data` を配置してから OBS Studio を起動します。
 
 ### Linux (Ubuntu)
 
-Ubuntu 24.04 (x86_64) 向けの `.deb` を Releases に置いています。OBS Studio の公式の PPA (`ppa:obsproject/obs-studio`) から apt で導入した OBS Studio が前提です。Releases から `simple-jpeg-crunch-<version>-x86_64-linux-gnu.deb` をダウンロードし、そのフォルダーで `sudo apt install ./simple-jpeg-crunch-<version>-x86_64-linux-gnu.deb` を実行してください。
+Ubuntu 24.04 (x86_64) 向けの `.deb` を Releases に置いています。OBS Studio の公式の PPA (`ppa:obsproject/obs-studio`) から apt で導入した OBS Studio が前提です。Releases から `image-degradation-<version>-x86_64-linux-gnu.deb` をダウンロードし、そのフォルダーで `sudo apt install ./image-degradation-<version>-x86_64-linux-gnu.deb` を実行してください。
 
 Linux 版は、GitHub Actions の Ubuntu 24.04 (Mesa の OpenGL) で描画を自動で検証しています。作者は Linux の実機を持たないため、実機の GPU と OBS Studio では動作を確認していません。
 
-A `.deb` for Ubuntu 24.04 (x86_64) is available on Releases. It requires OBS Studio installed with apt from the official PPA (`ppa:obsproject/obs-studio`). Download `simple-jpeg-crunch-<version>-x86_64-linux-gnu.deb` and run `sudo apt install ./simple-jpeg-crunch-<version>-x86_64-linux-gnu.deb` in that folder.
+A `.deb` for Ubuntu 24.04 (x86_64) is available on Releases. It requires OBS Studio installed with apt from the official PPA (`ppa:obsproject/obs-studio`). Download `image-degradation-<version>-x86_64-linux-gnu.deb` and run `sudo apt install ./image-degradation-<version>-x86_64-linux-gnu.deb` in that folder.
 
 The Linux build is verified automatically by rendering tests on Ubuntu 24.04 (Mesa OpenGL) in GitHub Actions. The author has no Linux machine, so it has not been tested on real hardware.
 
@@ -94,47 +106,50 @@ There is no macOS release. The build and rendering are only checked on macOS 15 
 Every release file has a build provenance attestation made by GitHub Actions. You can verify it with the [GitHub CLI](https://cli.github.com/). The SHA-256 of each file is shown next to it on the release page.
 
 ```
-gh attestation verify simple-jpeg-crunch-1.0.0-windows-x64.zip --repo AllegroMoltoV/simple-jpeg-crunch
+gh attestation verify image-degradation-1.0.0-windows-x64.zip --repo AllegroMoltoV/image-degradation
 ```
 
 ## Usage / 使い方
 
 1. 劣化させたいソースかグループを右クリックし、フィルターを開きます。
-2. 映像フィルターの + ボタンから、シンプルJPEG劣化 (Simple JPEG Crunch) を追加します。
+2. 映像フィルターの + ボタンから、ガビガビエフェクト (Image Degradation) を追加します。
 3. ガビガビ度で崩れ具合を調整します。
 
 1. Right-click the source or group and open Filters.
-2. Add Simple JPEG Crunch with the + button under Effect Filters.
-3. Adjust the damage with the Crunch slider.
+2. Add Image Degradation with the + button under Effect Filters.
+3. Adjust the damage with the Degradation slider.
 
 ## Parameters / パラメータ
 
 | Parameter | 日本語 | Range | Default |
 |-----------|--------|-------|---------|
-| Crunch | ガビガビ度 | 0 ~ 100 | 50 |
+| Degradation | ガビガビ度 | 0 ~ 100 | 10 |
 
-ガビガビ度に対応する JPEG の品質と保存し直しの回数は次のとおりです。
+ガビガビ度に対応する値は次のとおりです。量子化の倍率は JPEG の標準の表に掛ける倍率で、100% が JPEG の品質 50 に当たります。色のずれは元の解像度での px です。
 
-| ガビガビ度 / Crunch | 品質 / Quality | 回数 / Saves |
-|-----------|--------|-------|
-| 0 | 処理しない / off | 0 |
-| 1 | 90 | 1 |
-| 25 | 69 | 2 |
-| 50 | 48 | 4 |
-| 75 | 26 | 6 |
-| 100 | 5 | 8 |
+| ガビガビ度 / Degradation | 量子化の倍率 / Quantization | 解像度 / Resolution | 彩度 / Saturation | コントラスト / Contrast | シャープ / Sharpen | 色のずれ / Color shift |
+|-----------|-------|-------|-------|-------|-------|-------|
+| 0 | 処理しない / off | - | - | - | - | - |
+| 1 | 24% | 1/1 | 1.04 | 1.02 | 0.07 | 0 px |
+| 10 | 88% | 1/1 | 1.28 | 1.14 | 0.56 | 0 px |
+| 30 | 406% | 1/2 | 1.57 | 1.28 | 1.14 | 2 px |
+| 50 | 1,011% | 1/3 | 1.74 | 1.37 | 1.48 | 6 px |
+| 70 | 1,934% | 1/4 | 1.86 | 1.43 | 1.73 | 8 px |
+| 100 | 4,000% | 1/4 | 2.00 | 1.50 | 2.00 | 12 px |
 
 ## Known Behavior / 既知の挙動
 
+- ソースに付けると、そのソースの不透明な部分だけが劣化します。透明な部分と、奥にあるほかのソースは元のままです。シーンやグループに付けると、中の項目を重ねた後の絵全体にかかり、奥のソースも劣化します。
 - HDR の映像 (Rec. 709 の拡張の色空間) では、OBS Studio の標準のシャープフィルターと同じく、劣化をかけずにそのまま通します。
-- 色差は 2×2 の画素で同じ値を使って元の解像度に戻します。そのため、色の境界がブロック状ににじみます。
+- 色差は 2×2 の画素で同じ値を使います。そのため、色の境界がブロック状ににじみます。
 - 半透明の画素は、色をアルファで割り戻してから劣化させます。アルファは元のまま残します。
-- ガビガビ度を上げるほど GPU の負荷が増えます。重いときはガビガビ度を下げてください。
+- 実際の JPEG のファイルの読み書きはしません。見た目を近づけた近似のため、JPEG で保存した画像と画素の値は一致しません。
 
+- On a source, only its opaque parts are damaged. Transparent parts and other sources behind it stay unchanged. On a scene or group, the filter applies to the whole picture after its items are composited, so sources behind are damaged too.
 - HDR images (extended Rec. 709 color space) pass through unchanged, as with the built-in Sharpen filter of OBS Studio.
-- Chroma is restored by repeating each value over 2×2 pixels, so color edges bleed in blocks.
+- Chroma uses one value per 2×2 pixels, so color edges bleed in blocks.
 - Translucent pixels are damaged after their color is divided by alpha. Alpha itself is kept unchanged.
-- GPU load rises with the Crunch value. Lower it if the filter is too heavy.
+- No real JPEG file is written or read. The look is approximated, so pixel values do not match a saved JPEG.
 
 ## Build / ビルド
 
@@ -172,11 +187,15 @@ On Windows, rendering tests for Direct3D 11 and OpenGL are registered with CTest
 
 ### 日本語
 
-v1.0.0 の制作では、Anthropic Claude Code を、調査、ソースコード、ビルド設定、テスト、文書を含むほぼすべての工程で使用しました。コード読解による厳密な人間レビューは実施していません。
+v1.0.0 の制作では、Anthropic Claude Code を、調査、ソースコード、ビルド設定、テスト、文書を含むほぼすべての工程で使用しました。リソースアイコンは、Claude Code が作成したスクリプトで生成した SVG の案から、作者本人が選びました。
+
+作者本人は Windows 上の OBS Studio でユーザーテストを実施しました。コード読解による厳密な人間レビューは実施していません。概要説明欄のアニメーション GIF は、作者本人が ScreenToGif で画面収録したもので、生成 AI を使用していません。容量の上限に収めるための縮小は、Claude Code が ffmpeg で行いました。
 
 ### English
 
-Anthropic Claude Code was used for almost the entire development process of v1.0.0, including research, source code, build configuration, tests, and documentation. No rigorous human review of the source code was performed.
+Anthropic Claude Code was used for almost the entire development process of v1.0.0, including research, source code, build configuration, tests, and documentation. The resource icon was chosen by the author from SVG candidates generated by a script that Claude Code wrote.
+
+The author performed user testing in OBS Studio on Windows but did not perform a rigorous human review of the source code. The animated GIF in the description was screen-recorded by the author using ScreenToGif, without generative AI. Claude Code resized it with ffmpeg to fit the size limit.
 
 ## License / ライセンス
 
@@ -192,6 +211,14 @@ AllegroMoltoV - https://www.allegromoltov.jp
 
 ## Changelog / 更新情報
 
-### v1.0.0
+### v1.0.0 (2026-11-16)
 
 - 最初の公開版です。 / First public release.
+
+---
+
+<img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-light.svg#gh-light-mode-only" alt="a11v lab" width="120"><img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-dark.svg#gh-dark-mode-only" alt="a11v lab" width="120">
+
+by [a11v lab](https://a11v.dev/image-degradation).
+
+a11v lab のロゴは、このリポジトリのライセンスの対象外です。 / The a11v lab logo is not covered by this repository's license.
