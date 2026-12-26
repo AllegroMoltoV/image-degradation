@@ -1,4 +1,10 @@
 {
   "name": "ガビガビエフェクト / Image Degradation",
-  "os": ["windows", "linux"]
+  "os": [
+    "windows",
+    "linux"
+  ],
+  "paidFeatures": false,
+  "paidServices": [],
+  "restrictedAssets": false
 }
